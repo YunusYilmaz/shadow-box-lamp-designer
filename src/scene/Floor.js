@@ -18,6 +18,10 @@ export class Floor {
     scene.add(this.floor);
   }
 
+  setVisible(v) {
+    this.floor.visible = v;
+  }
+
   dispose() {
     this.scene.remove(this.floor);
     this.floor.geometry.dispose();

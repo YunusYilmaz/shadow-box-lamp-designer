@@ -27,6 +27,7 @@ export class UIManager {
         <button class="tab-btn" data-tab="profile-editor">Profile Editor</button>
         <button class="tab-btn" data-tab="layers">Layers</button>
         <button class="tab-btn" data-tab="export">Export</button>
+        <button class="tab-btn tab-studio" data-tab="studio">Studio</button>
       </div>
       <div class="status">
         <div class="dot" id="status-dot"></div>
@@ -242,6 +243,36 @@ export class UIManager {
         <div id="layer-list"></div>
       </div>
 
+      <!-- STUDIO CONTROLS -->
+      <div class="panel" id="studio-panel" style="display:none;border:1px solid #ff8800;background:rgba(255,136,0,0.05);">
+        <div class="panel-title" style="color:#ff8800;">Product Assembly</div>
+        <div class="ctrl-row">
+          <label>Explode</label>
+          <input type="range" id="ctrl-studio-explode" min="0" max="100" value="0">
+          <span class="val" id="val-studio-explode">0%</span>
+        </div>
+        <div class="toggle-row">
+          <label>LED On</label>
+          <input type="checkbox" id="ctrl-studio-light" checked>
+        </div>
+        <div class="toggle-row">
+          <label>Dimensions</label>
+          <input type="checkbox" id="ctrl-studio-dims" checked>
+        </div>
+        <div style="margin-top:8px;padding:8px;background:rgba(255,136,0,0.08);border-radius:6px;font-size:10px;color:#ccc;line-height:1.5;">
+          <div style="font-weight:600;color:#ff8800;margin-bottom:4px;">Product Specs</div>
+          <div>Base: 150×150×3mm (3D print)</div>
+          <div>Cavity: 140×140×55mm</div>
+          <div>LED: Ø82mm (zeminde)</div>
+          <div>Wall: 50mm × 3mm pleksi (UV)</div>
+          <div>Top Cap: 150×150×3mm</div>
+          <div>Total depth: ~61mm</div>
+          <div style="margin-top:4px;color:#ff8800;">
+            IR remote operates through plexiglass gap
+          </div>
+        </div>
+      </div>
+
       <div class="panel" style="margin-top:auto">
         <div class="panel-title">Wall Colors</div>
         <div class="wall-legend">
@@ -375,6 +406,19 @@ export class UIManager {
       }
     });
 
+    // Studio controls
+    document.getElementById('ctrl-studio-explode')?.addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value) / 100;
+      document.getElementById('val-studio-explode').textContent = `${Math.round(v * 100)}%`;
+      this.callbacks.onStudioExplode?.(v);
+    });
+    document.getElementById('ctrl-studio-light')?.addEventListener('change', (e) => {
+      this.callbacks.onStudioLight?.(e.target.checked);
+    });
+    document.getElementById('ctrl-studio-dims')?.addEventListener('change', (e) => {
+      this.callbacks.onStudioDimensions?.(e.target.checked);
+    });
+
     // Layers
     document.getElementById('btn-add-layer').addEventListener('click', () => {
       this.layers.addLayer();
@@ -467,6 +511,18 @@ export class UIManager {
     if (tabId === 'export') {
       this.callbacks.onSvgPreview?.();
     }
+
+    // Studio mode toggle
+    const studioPanel = document.getElementById('studio-panel');
+    const comparePanel = document.getElementById('compare-panel');
+    const bottomBar = document.getElementById('wall-panels-bar');
+    const isStudio = tabId === 'studio';
+
+    if (studioPanel) studioPanel.style.display = isStudio ? 'block' : 'none';
+    if (comparePanel) comparePanel.style.display = isStudio ? 'none' : comparePanel.style.display;
+    if (bottomBar) bottomBar.style.display = isStudio ? 'none' : '';
+
+    this.callbacks.onStudioToggle?.(isStudio);
   }
 
   updateLayerList() {
@@ -953,6 +1009,7 @@ export class UIManager {
     const canvasTests = [
       { name: 'Heart', draw: this._drawHeart },
       { name: 'Star', draw: this._drawStar },
+      { name: 'Mosque', draw: this._drawMosque },
     ];
 
     // Build file-based test thumbnails
@@ -1034,6 +1091,99 @@ export class UIManager {
     }
     ctx.closePath();
     ctx.fill();
+  }
+
+  _drawMosque(ctx, s) {
+    ctx.fillStyle = '#000';
+    const cx = s * 0.5, g = s * 0.78;
+
+    const minaret = (x, bY, w, h, capH) => {
+      ctx.fillRect(x - w/2, bY - h, w, h);
+      ctx.fillRect(x - w/2 - s*0.005, bY - h*0.55, w + s*0.01, s*0.008);
+      ctx.beginPath();
+      ctx.moveTo(x - w/2 - s*0.003, bY - h);
+      ctx.lineTo(x, bY - h - capH);
+      ctx.lineTo(x + w/2 + s*0.003, bY - h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, bY - h - capH - s*0.012, s*0.01, 0, Math.PI*2);
+      ctx.fill();
+      ctx.save();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(x + s*0.005, bY - h - capH - s*0.012, s*0.008, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const dome = (x, bY, r) => {
+      ctx.beginPath();
+      ctx.arc(x, bY, r, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    const arch = (x, y, w, h) => {
+      ctx.fillRect(x - w/2, y, w, h);
+      ctx.beginPath();
+      ctx.arc(x, y, w/2, Math.PI, 0);
+      ctx.fill();
+    };
+
+    ctx.fillRect(cx - s*0.35, g, s*0.7, s*0.03);
+
+    ctx.fillRect(cx - s*0.3, g - s*0.28, s*0.6, s*0.28);
+
+    ctx.fillRect(cx - s*0.33, g - s*0.32, s*0.66, s*0.05);
+    ctx.save();
+    ctx.fillStyle = '#fff';
+    for (let i = -3; i <= 3; i++) {
+      arch(cx + i * s*0.08, g - s*0.31, s*0.04, s*0.03);
+    }
+    ctx.restore();
+
+    for (let i = -4; i <= 4; i++) {
+      ctx.fillRect(cx + i * s*0.035 - s*0.01, g - s*0.345, s*0.02, s*0.025);
+    }
+
+    minaret(cx - s*0.42, g + s*0.01, s*0.025, s*0.52, s*0.06);
+    minaret(cx + s*0.42, g + s*0.01, s*0.025, s*0.52, s*0.06);
+    minaret(cx - s*0.30, g, s*0.022, s*0.44, s*0.05);
+    minaret(cx + s*0.30, g, s*0.022, s*0.44, s*0.05);
+    minaret(cx - s*0.16, g - s*0.02, s*0.018, s*0.30, s*0.035);
+    minaret(cx + s*0.16, g - s*0.02, s*0.018, s*0.30, s*0.035);
+
+    dome(cx, g - s*0.345, s*0.12);
+    dome(cx - s*0.14, g - s*0.33, s*0.055);
+    dome(cx + s*0.14, g - s*0.33, s*0.055);
+    dome(cx - s*0.22, g - s*0.31, s*0.04);
+    dome(cx + s*0.22, g - s*0.31, s*0.04);
+
+    dome(cx, g - s*0.46, s*0.025);
+    ctx.beginPath();
+    ctx.arc(cx, g - s*0.50, s*0.018, 0, Math.PI*2);
+    ctx.fill();
+    ctx.save();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(cx + s*0.008, g - s*0.50, s*0.014, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = '#fff';
+    arch(cx, g - s*0.015, s*0.08, s*0.11);
+    arch(cx - s*0.13, g - s*0.13, s*0.04, s*0.06);
+    arch(cx + s*0.13, g - s*0.13, s*0.04, s*0.06);
+    arch(cx - s*0.21, g - s*0.10, s*0.03, s*0.05);
+    arch(cx + s*0.21, g - s*0.10, s*0.03, s*0.05);
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = '#000';
+    arch(cx, g - s*0.02, s*0.045, s*0.07);
+    ctx.restore();
   }
 
   getViewport() {

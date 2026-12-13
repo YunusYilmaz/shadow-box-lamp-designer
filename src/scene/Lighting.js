@@ -51,6 +51,15 @@ export class Lighting {
     this.ledMesh.position.y = h;
   }
 
+  setVisible(v) {
+    this.ledLight.visible = v;
+    this.ledMesh.visible = v;
+    this.ambient.visible = v;
+    this.hemiLight.visible = v;
+    this.fillLight.visible = v;
+    this.backFill.visible = v;
+  }
+
   dispose() {
     this.scene.remove(this.ledLight);
     this.scene.remove(this.ledMesh);

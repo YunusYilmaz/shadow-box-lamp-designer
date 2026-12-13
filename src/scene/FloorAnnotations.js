@@ -226,6 +226,10 @@ export class FloorAnnotations {
     this._buildWallProjections(halfSide, wallHeight, ledHeight);
   }
 
+  setVisible(v) {
+    this.group.visible = v;
+  }
+
   dispose() {
     this.scene.remove(this.group);
     this.group.traverse(obj => {

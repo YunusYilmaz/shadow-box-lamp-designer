@@ -1,4 +1,5 @@
 import './styles/main.css';
+import * as THREE from 'three';
 import { appState } from './state.js';
 import { SceneManager } from './scene/SceneManager.js';
 import { Lighting } from './scene/Lighting.js';
@@ -21,7 +22,8 @@ import { DXFExporter } from './export/DXFExporter.js';
 import { ScreenshotExporter } from './export/ScreenshotExporter.js';
 import { DetailedWallMesh } from './scene/DetailedWallMesh.js';
 import { BoxShape, SHAPE_PRESETS } from './shapes/BoxShape.js';
-import { DEFAULT_CANVAS_SIZE } from './constants.js';
+import { DEFAULT_CANVAS_SIZE, H_W } from './constants.js';
+import { ProductAssembly } from './studio/ProductAssembly.js';
 
 // ─── Initialize ───
 const layerManager = new LayerManager();
@@ -45,6 +47,10 @@ const ui = new UIManager(appState, null, layerManager, {
   onGeometryChange: handleGeometryChange,
   onShapeChange: handleShapeChange,
   onSvgPreview: updateSvgPreview,
+  onStudioToggle: toggleStudio,
+  onStudioExplode: (v) => productAssembly.setExplode(v),
+  onStudioLight: (v) => productAssembly.setLightOn(v),
+  onStudioDimensions: (v) => productAssembly.setDimensionsVisible(v),
 });
 
 // ─── Scene ───
@@ -65,6 +71,10 @@ const floorAnnotations = new FloorAnnotations(sceneManager.scene);
 const screenshotExporter = new ScreenshotExporter(
   sceneManager.renderer, sceneManager.scene, sceneManager.camera
 );
+
+// ─── Studio ───
+const productAssembly = new ProductAssembly(sceneManager.scene);
+let studioMode = false;
 
 // ─── State ───
 let sourceImage = null;
@@ -274,6 +284,8 @@ async function processImage() {
       ui.drawProfilePanels(layerManager, boxShape);
     }
 
+    enforceStudioVisibility();
+
   } catch (err) {
     console.error('Computation failed:', err);
     ui.setStatus('Error: ' + err.message, false);
@@ -384,6 +396,23 @@ function handleGeometryChange(param, value) {
   floorAnnotations.update(layer.halfSide, layer.wallHeight, layer.ledHeight);
 }
 
+function enforceStudioVisibility() {
+  if (!studioMode) return;
+  wallMeshes.setAllVisible(false);
+  detailedWallMesh.setVisible(false);
+  shadowOverlay.setVisible(false);
+  targetContour.setVisible(false);
+  floor.setVisible(false);
+  floorAnnotations.setVisible(false);
+  lighting.setVisible(false);
+  productAssembly.setVisible(true);
+
+  const active = layerManager.activeLayer;
+  if (active?.wallProfiles || currentBitmapData) {
+    productAssembly.updateWallData(active?.wallProfiles, currentBitmapData);
+  }
+}
+
 function updateSceneFromLayers() {
   const isCustomShape = boxShape && boxShape.type !== 'square';
 
@@ -400,15 +429,13 @@ function updateSceneFromLayers() {
   // Update wall meshes for each layer
   for (const layer of layerManager.layers) {
     if (isCustomShape) {
-      // Custom shape: N-segment walls with native N profiles
       wallMeshes.updateFromSegments(boxShape, layer);
     } else {
-      // Standard square: original 4-wall system
       wallMeshes.updateFromProfiles(
         layer.wallProfiles, layer.id, layer.halfSide, layer.wallHeight
       );
     }
-    wallMeshes.setLayerVisible(layer.id, layer.visible);
+    wallMeshes.setLayerVisible(layer.id, studioMode ? false : layer.visible);
   }
 
   // Shadow overlay (active layer) — use texture-based for both modes
@@ -449,6 +476,8 @@ function updateSceneFromLayers() {
   if (active) {
     floorAnnotations.update(active.halfSide, active.wallHeight, active.ledHeight);
   }
+
+  enforceStudioVisibility();
 }
 
 // ─── SVG Preview ───
@@ -485,6 +514,38 @@ function doExportDXF() {
 
 async function doScreenshot() {
   await screenshotExporter.download();
+}
+
+// ─── Studio ───
+function toggleStudio(enabled) {
+  studioMode = enabled;
+  productAssembly.setVisible(enabled);
+
+  wallMeshes.setAllVisible(!enabled);
+  detailedWallMesh.setVisible(!enabled);
+  shadowOverlay.setVisible(!enabled && appState.get('shadowOverlay'));
+  targetContour.setVisible(!enabled);
+  floor.setVisible(!enabled);
+  floorAnnotations.setVisible(!enabled);
+  lighting.setVisible(!enabled);
+
+  if (enabled) {
+    sceneManager.camera.position.set(0, 300, 200);
+    sceneManager.controls.target.set(0, 0, 0);
+    sceneManager.controls.update();
+    sceneManager.scene.background = new THREE.Color(0x060610);
+    sceneManager.scene.fog = null;
+    sceneManager.renderer.toneMappingExposure = 1.2;
+    sceneManager.bloomPass.strength = 0.8;
+  } else {
+    sceneManager.camera.position.set(200, 250, 200);
+    sceneManager.controls.target.set(0, H_W / 2, 0);
+    sceneManager.controls.update();
+    sceneManager.scene.background = new THREE.Color(0x0e0e24);
+    sceneManager.scene.fog = new THREE.FogExp2(0x0e0e24, 0.0003);
+    sceneManager.renderer.toneMappingExposure = 0.9;
+    sceneManager.bloomPass.strength = 0.5;
+  }
 }
 
 // ─── Keyboard shortcuts ───

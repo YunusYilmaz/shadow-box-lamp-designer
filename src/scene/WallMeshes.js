@@ -512,6 +512,12 @@ export class WallMeshes {
     for (const mesh of group.meshes) mesh.visible = visible;
   }
 
+  setAllVisible(visible) {
+    for (const [, group] of this.layerGroups) {
+      for (const mesh of group.meshes) mesh.visible = visible;
+    }
+  }
+
   dispose() {
     for (const [id] of this.layerGroups) {
       this.removeLayer(id);

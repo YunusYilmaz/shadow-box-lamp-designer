@@ -78,6 +78,9 @@ body {
 
 .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
 .tab-btn.active { color: var(--accent); background: var(--accent-glow); }
+.tab-btn.tab-studio { color: #ff8800; }
+.tab-btn.tab-studio:hover { color: #ffaa33; background: rgba(255,136,0,0.1); }
+.tab-btn.tab-studio.active { color: #ff8800; background: rgba(255,136,0,0.15); }
 
 .header-actions { margin-left: auto; display: flex; gap: 8px; }
 
